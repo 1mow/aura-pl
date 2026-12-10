@@ -29,8 +29,10 @@
       warsawClock.formatToParts(new Date()).map(({ type, value }) => [type, value])
     );
     const time = `${parts.hour}:${parts.minute}:${parts.second}`;
-    clock.textContent = time;
-    clock.setAttribute('datetime', time);
+    if (clock.textContent !== time) {
+      clock.textContent = time;
+      clock.setAttribute('datetime', time);
+    }
 
     const hours = hoursByDay[parts.weekday];
     const hour = Number(parts.hour);
@@ -57,7 +59,18 @@
     if (detail.textContent !== message) detail.textContent = message;
   }
 
-  updateClock();
-  window.setInterval(updateClock, 1000);
-  document.addEventListener('visibilitychange', updateClock);
+  let timer;
+
+  function tick() {
+    window.clearTimeout(timer);
+    updateClock();
+    if (!document.hidden) {
+      const nextSecond = 1000 - (Date.now() % 1000);
+      timer = window.setTimeout(tick, nextSecond);
+    }
+  }
+
+  tick();
+  document.addEventListener('visibilitychange', tick);
+  window.addEventListener('pageshow', tick);
 })();
